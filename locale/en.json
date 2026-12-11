@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Hector bell",
-    "description": "Rings the Hector bell from Breaking Bad and Better Call Saul when you press Enter to send a message or confirm an approval, when you click the send button, an approval's allow button, or an answer panel's submit button. Empty composers, ordinary text fields, and reject/cancel/stop clicks stay silent. Settings → Plugins → Hector bell turns the bell on or off, sets the volume, and picks or uploads your own audio (wav/mp3/ogg/m4a, up to 5 MB). Turning the plugin off silences both Enter and the buttons.",
+    "description": "Rings the Hector bell from Breaking Bad and Better Call Saul when you press Enter to send a message or confirm an approval, or click a Send / Allow / Submit button. Empty composers, ordinary text fields, and reject/cancel/stop clicks stay silent.\n\nWhere to change the bell: open Settings → Plugins and pick the \"Hector bell\" tab in the tab row at the top of the page (next to \"All\" and the market tab). That page turns the bell on or off, sets the volume, picks a sound from the list, previews it, and uploads your own audio (wav/mp3/ogg/m4a, up to 5 MB; an upload is used right away). Choices live in the DSH home directory, so reinstalling the plugin keeps them. Turning the plugin off silences both Enter and the buttons.",
     "detail": "docs/DETAIL.md"
   }
 }
