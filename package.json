@@ -31,7 +31,7 @@
     "index.js",
     "client.js",
     "cordis.patch.yml",
-    "sounds",
+    "sounds/hector-bell.wav",
     "locale/*.json",
     "docs",
     "assets",
