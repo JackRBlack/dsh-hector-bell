@@ -3,6 +3,15 @@
 Rings the Hector bell from *Breaking Bad* / *Better Call Saul* when you press **Enter** to
 confirm something in the DeepSeek Harness Web GUI.
 
+## Install
+
+```sh
+dsh plugin add github:JackRBlack/dsh-hector-bell
+```
+
+Or use **Plugins → Add plugin** and pick the repository, or a Release tarball from
+[Releases](https://github.com/JackRBlack/dsh-hector-bell/releases).
+
 ## When it rings
 
 | Gesture | Ring |

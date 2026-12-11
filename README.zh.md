@@ -3,6 +3,15 @@
 在 DeepSeek Harness 的 Web 界面里按下 **回车** 确认时，播放《绝命毒师》《风骚律师》里
 叮叮叔的铃声。
 
+## 安装
+
+```sh
+dsh plugin add github:JackRBlack/dsh-hector-bell
+```
+
+也可以在 **插件 → 添加插件** 里填仓库地址，或用 [Releases](https://github.com/JackRBlack/dsh-hector-bell/releases)
+里的 tarball。
+
 ## 什么时候响
 
 | 操作 | 是否响铃 |
