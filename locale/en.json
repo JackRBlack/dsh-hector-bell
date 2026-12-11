@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Hector bell",
+    "description": "Rings the Hector bell from Breaking Bad and Better Call Saul when you press Enter to send a message or confirm an approval, when you click the send button, an approval's allow button, or an answer panel's submit button. Empty composers, ordinary text fields, and reject/cancel/stop clicks stay silent. Settings → Plugins → Hector bell turns the bell on or off, sets the volume, and picks or uploads your own audio (wav/mp3/ogg/m4a, up to 5 MB). Turning the plugin off silences both Enter and the buttons.",
+    "detail": "docs/DETAIL.md"
+  }
+}

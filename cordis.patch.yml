@@ -1,0 +1,7 @@
+- insert:
+    - id: hector-bell
+      name: dsh-hector-bell
+      config:
+        enabled: true
+        volume: 0.85
+        sound: hector-bell.wav

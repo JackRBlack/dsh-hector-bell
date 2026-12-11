@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+*.log
+*.tgz
+
+# The default bell ships with the plugin; settings-page uploads stay local.
+sounds/*
+!sounds/hector-bell.wav

@@ -1,0 +1,59 @@
+{
+  "name": "dsh-hector-bell",
+  "version": "0.2.0",
+  "description": "Rings the Hector bell from Breaking Bad / Better Call Saul when the user presses Enter, clicks a send/allow/submit button, with a settings page that picks or uploads the bell audio.",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "sound",
+    "notification",
+    "hector-bell"
+  ],
+  "license": "MIT",
+  "author": "Jack Black",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JackRBlack/dsh-hector-bell.git"
+  },
+  "homepage": "https://github.com/JackRBlack/dsh-hector-bell#readme",
+  "bugs": {
+    "url": "https://github.com/JackRBlack/dsh-hector-bell/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "sounds",
+    "locale/*.json",
+    "docs",
+    "assets",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings-plugins",
+        "@deepseek-ai/dsh-client-ui-settings-plugin-inventory"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5"
+  }
+}
