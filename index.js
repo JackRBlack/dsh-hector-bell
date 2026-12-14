@@ -6,16 +6,16 @@
  * renders a settings page that picks the bell audio.
  *
  * This host half serves the audio, the display settings, and the settings page's
- * writes. The audio stays behind the same browser-session fence as /api; the
- * read-only settings document is public because the page needs it to know which
- * bell to play.
+ * writes. Since DSH 0.3 the Web server admits each route itself (default policy
+ * `required`): the plugin passes no auth rule and never calls
+ * `connection.admit()` itself.
  *
- * Routes (all under /hector-bell):
- *   GET  /version      public build marker, used to prove the routes are live
- *   GET  /state        public read-only settings: { enabled, volume, sound, sounds }
- *   POST /config       save { enabled?, volume?, sound? } (browser session)
- *   POST /upload       store an audio file as data: { name, data } (browser session)
- *   GET  /sound/<name> the audio bytes from ./sounds (browser session)
+ * Routes (all under /hector-bell, authenticated by the Web server):
+ *   GET  /version      build marker, used to prove the routes are live
+ *   GET  /state        read-only settings: { enabled, volume, sound, sounds }
+ *   POST /config       save { enabled?, volume?, sound? }
+ *   POST /upload       store an audio file as data: { name, data }
+ *   GET  /sound/<name> the audio bytes from ./sounds
  */
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
@@ -125,9 +125,8 @@ export async function apply(ctx, rawConfig) {
     return { ...config, sounds: await listSounds() }
   }
 
-  ctx.inject(['webServer', 'connection'], (webCtx) => {
+  ctx.inject(['webServer'], (webCtx) => {
     const server = webCtx.webServer
-    const connection = webCtx.connection
     if (!server || typeof server.register !== 'function') {
       logger.warn?.('[hector-bell] this composition has no web server; the bell cannot reach a page')
       return
@@ -156,25 +155,6 @@ export async function apply(ctx, rawConfig) {
       } catch {
         throw new Error('request body is not valid JSON')
       }
-    }
-
-    const admitted = async (req, res) => {
-      if (!connection || typeof connection.admit !== 'function') {
-        reject(res, 503, 'NO_AUTH', 'browser authentication is unavailable')
-        return false
-      }
-      let admission
-      try {
-        admission = await connection.admit(req)
-      } catch {
-        reject(res, 401, 'UNAUTHORIZED', 'not signed in')
-        return false
-      }
-      if (!admission || admission.rejection) {
-        reject(res, Number(admission?.rejection) || 401, 'UNAUTHORIZED', 'request was rejected')
-        return false
-      }
-      return true
     }
 
     const saveConfig = async (patch) => {
@@ -238,7 +218,10 @@ export async function apply(ctx, rawConfig) {
       stream.pipe(res)
     }
 
-    const handler = async (req, res) => {
+    // DSH 0.3: the Web server admits the request itself before it calls this
+    // handler and passes the live Peer as the trailing argument, so the route
+    // only needs the default `required` auth policy.
+    const handler = async (req, res, peer) => {
       let pathname
       try {
         pathname = new URL(req.url || '/', 'http://localhost').pathname
@@ -252,8 +235,6 @@ export async function apply(ctx, rawConfig) {
         return
       }
 
-      // The settings document is public: it names a bell file and a volume, and
-      // a page that cannot authenticate still has to learn which bell to play.
       if (pathname === `${PREFIX}/state`) {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           res.setHeader('allow', 'GET, HEAD')
@@ -270,7 +251,6 @@ export async function apply(ctx, rawConfig) {
           reject(res, 405, 'METHOD', 'POST only')
           return
         }
-        if (!(await admitted(req, res))) return
         try {
           if (pathname === `${PREFIX}/config`) {
             const body = await readJson(req, CONFIG_BYTES)
@@ -298,7 +278,6 @@ export async function apply(ctx, rawConfig) {
         reject(res, 405, 'METHOD', 'GET or HEAD only')
         return
       }
-      if (!(await admitted(req, res))) return
 
       if (pathname.startsWith(`${PREFIX}/sound/`)) {
         const encoded = pathname.slice(`${PREFIX}/sound/`.length)

@@ -32,7 +32,8 @@ are treated as one gesture.
 
 ## Settings page
 
-Open **Settings → Plugins** and pick the **Hector bell** tab:
+Open **Plugins** in the sidebar and open **Hector bell** under **Installed plugins**. The
+settings show on that page, below the description and above the component list:
 
 - **Enable the bell** — off keeps the plugin installed but silent.
 - **Volume** — 0–100%, applied immediately.
@@ -40,6 +41,10 @@ Open **Settings → Plugins** and pick the **Hector bell** tab:
 - **Preview** — play it once at the current volume.
 - **Upload audio** — wav / mp3 / ogg / m4a, up to 5 MB; the upload joins the list and is used
   right away.
+
+> DSH 0.3 moved plugin configuration from the tabs under Settings → Plugins to the plugin's
+> own page. Version 0.3.0 of this plugin registers through `plugins.bundle.config`, so the
+> form lives on **Plugins → Installed plugins → Hector bell**.
 
 Choices are stored in `%DSH_HOME%\hector-bell\config.json` (default `~/.dsh`), so reinstalling
 or upgrading the plugin keeps them. The `config` values in `cordis.patch.yml` remain the
@@ -62,10 +67,11 @@ initial values.
 
 * `client.js` registers one capture-phase `keydown` listener and plays an `Audio` element.
   It never calls `preventDefault`, so the page keeps its own Enter behavior.
-* `index.js` serves the audio (behind the same browser-session fence as `/api`), a public
-  read-only settings document, and the settings page's writes under `/hector-bell/*`.
-  There is no model-facing tool and no network access. The settings page applies a change
-  immediately; a saved choice wins over the patch defaults.
+* `index.js` registers one `/hector-bell` prefix route on the Web server. DSH 0.3 admits
+  the route itself (default `required` policy) and passes the Peer to the handler, so the
+  plugin never calls `connection.admit()` and has no public endpoint. There is no
+  model-facing tool and no network access. The settings page applies a change immediately;
+  a saved choice wins over the patch defaults.
 
 ## Limits
 
@@ -80,5 +86,5 @@ initial values.
 
 ## Uninstall
 
-Disable or remove the plugin in **Settings → Plugins**; the key listener and the routes
+Disable or remove the plugin on the **Plugins** page; the key listener and the routes
 are removed with it.

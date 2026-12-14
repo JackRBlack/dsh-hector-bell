@@ -186,8 +186,8 @@ window.__ModuleLoader__.load({
       value: { fontSize: '12px', width: '44px', opacity: 0.8 },
       select: { minWidth: '200px', padding: '5px 8px', font: 'inherit', color: 'inherit', background: 'transparent', border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.35))', borderRadius: '6px' },
       button: { padding: '5px 12px', font: 'inherit', fontSize: '13px', color: 'inherit', background: 'transparent', border: '1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.35))', borderRadius: '6px', cursor: 'pointer' },
-      note: { fontSize: '12px', color: 'var(--dsw-alias-state-success, #3a8f57)' },
-      error: { fontSize: '12px', color: 'var(--dsw-alias-state-error, #c0392b)', whiteSpace: 'pre-wrap' },
+      note: { fontSize: '12px', color: 'var(--dsw-alias-state-success-primary, #3a8f57)' },
+      error: { fontSize: '12px', color: 'var(--dsw-alias-state-error-primary, #c0392b)', whiteSpace: 'pre-wrap' },
       upload: { fontSize: '12px' },
     }
 
@@ -458,12 +458,17 @@ window.__ModuleLoader__.load({
 
       ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'hector-bell: dictionaries')
 
-      ctx.slots.inject('settings.plugins.tab', () => ctx.slots.register({
-        name: 'settings.plugins.tab',
-        id: 'hector-bell',
-        order: 70,
-        label: () => t('tab'),
-      }, SettingsPanel))
+      // DSH 0.3 renders plugin configuration on the Plugins page, not in
+      // Settings: `plugins.bundle.config` is keyed by the bundle package name and
+      // shows this component on the bundle's own page. `view: 'summary'` is the
+      // one-liner form the row list asks for; only the page renders the form.
+      const BundleConfig = (ownerProps = {}) => (ownerProps.view === 'summary' ? null : h(SettingsPanel))
+      ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+        name: 'plugins.bundle.config',
+        key: 'dsh-hector-bell',
+        locale: NS,
+        inject: () => ({ t }),
+      }, BundleConfig))
 
       loadTemplate()
       void refresh()
