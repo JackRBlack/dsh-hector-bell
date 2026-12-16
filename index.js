@@ -1,9 +1,10 @@
 /**
  * DSH plugin: Hector bell (叮叮叔模拟器).
  *
- * The browser half rings a bell when the user confirms something — Enter in the
- * composer, Enter in an approval panel, or a click on a confirm button — and
- * renders a settings page that picks the bell audio.
+ * The browser half rings a bell on the moments chosen in its settings page:
+ * the user sends a message, confirms or submits something, a choice starts
+ * waiting for the user, a reply finishes, or a run fails or is stopped. It also
+ * renders that settings page, which picks the bell audio.
  *
  * This host half serves the audio, the display settings, and the settings page's
  * writes. Since DSH 0.3 the Web server admits each route itself (default policy
@@ -12,8 +13,8 @@
  *
  * Routes (all under /hector-bell, authenticated by the Web server):
  *   GET  /version      build marker, used to prove the routes are live
- *   GET  /state        read-only settings: { enabled, volume, sound, sounds }
- *   POST /config       save { enabled?, volume?, sound? }
+ *   GET  /state        read-only settings: { enabled, volume, sound, triggers, sounds }
+ *   POST /config       save { enabled?, volume?, sound?, triggers? }
  *   POST /upload       store an audio file as data: { name, data }
  *   GET  /sound/<name> the audio bytes from ./sounds
  */
@@ -40,8 +41,26 @@ const CONTENT_TYPES = {
   '.ogg': 'audio/ogg',
   '.m4a': 'audio/mp4',
 }
-const VERSION = '0.2.0'
-const DEFAULT_CONFIG = { enabled: true, volume: 0.85, sound: DEFAULT_SOUND }
+const VERSION = '0.4.0'
+const DEFAULT_TRIGGERS = Object.freeze({
+  send: true,
+  confirm: true,
+  needsChoice: true,
+  replyDone: true,
+  abnormalEnd: false,
+})
+const TRIGGER_KEYS = Object.keys(DEFAULT_TRIGGERS)
+const DEFAULT_CONFIG = { enabled: true, volume: 0.85, sound: DEFAULT_SOUND, triggers: DEFAULT_TRIGGERS }
+
+/** Copy only the known booleans; a missing or malformed switch keeps its fallback. */
+function normalizeTriggers(raw, fallback = DEFAULT_TRIGGERS) {
+  const value = raw && typeof raw === 'object' ? raw : {}
+  const triggers = {}
+  for (const key of TRIGGER_KEYS) {
+    triggers[key] = typeof value[key] === 'boolean' ? value[key] : fallback[key]
+  }
+  return triggers
+}
 
 /** Keep the configured sound inside ./sounds and inside a supported media type. */
 function normalizeConfig(raw) {
@@ -51,6 +70,7 @@ function normalizeConfig(raw) {
     enabled: config.enabled !== false,
     volume: Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : DEFAULT_CONFIG.volume,
     sound: typeof config.sound === 'string' && SOUND_NAME.test(config.sound) ? config.sound : DEFAULT_CONFIG.sound,
+    triggers: normalizeTriggers(config.triggers),
   }
 }
 
@@ -122,7 +142,7 @@ export async function apply(ctx, rawConfig) {
   const logger = ctx.logger ?? console
 
   async function state() {
-    return { ...config, sounds: await listSounds() }
+    return { ...config, triggers: { ...config.triggers }, sounds: await listSounds() }
   }
 
   ctx.inject(['webServer'], (webCtx) => {
@@ -158,7 +178,14 @@ export async function apply(ctx, rawConfig) {
     }
 
     const saveConfig = async (patch) => {
-      const next = normalizeConfig({ ...config, ...patch })
+      const incoming = patch && typeof patch === 'object' ? patch : {}
+      // A triggers patch is partial: a checkbox only sends its own switch, so
+      // keep every other switch from the current settings.
+      const next = normalizeConfig({
+        ...config,
+        ...incoming,
+        triggers: normalizeTriggers(incoming.triggers, config.triggers),
+      })
       const sounds = await listSounds()
       if (!sounds.includes(next.sound) && next.sound !== DEFAULT_SOUND) {
         throw Object.assign(new Error('unknown sound'), { code: 'UNKNOWN_SOUND' })

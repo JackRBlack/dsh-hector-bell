@@ -5,3 +5,9 @@
         enabled: true
         volume: 0.85
         sound: hector-bell.wav
+        triggers:
+          send: true
+          confirm: true
+          needsChoice: true
+          replyDone: true
+          abnormalEnd: false

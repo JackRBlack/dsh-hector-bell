@@ -1,7 +1,7 @@
 # dsh-hector-bell (叮叮叔模拟器)
 
-Rings the Hector bell from *Breaking Bad* / *Better Call Saul* when you press **Enter** to
-confirm something in the DeepSeek Harness Web GUI.
+Rings the Hector bell from *Breaking Bad* / *Better Call Saul* on the moments you choose in
+the DeepSeek Harness Web GUI.
 
 ## Install
 
@@ -14,21 +14,23 @@ Or use **Plugins → Add plugin** and pick the repository, or a Release tarball 
 
 ## When it rings
 
-| Gesture | Ring |
-| --- | --- |
-| Enter in the composer with text (send the message) | yes |
-| Enter in an approval panel (confirm / allow) | yes |
-| Click the composer's send button | yes |
-| Click an approval's allow button (including "Allow once" / "Always allow") | yes |
-| Click an answer panel's submit / next button | yes |
-| Composer that is empty | no |
-| Ordinary text field (rename, search, …) | no |
-| Shift+Enter (newline) or an IME composition | no |
-| Click reject / cancel / stop / skip | no |
+The settings page's **When to ring** section has one switch per moment. The defaults are:
 
-A shared `*_primary` button style also counts, so a confirm control whose label this
-plugin does not recognize still rings. Enter on a focused button and the click it emits
-are treated as one gesture.
+| Moment | Default | Rings when |
+| --- | --- | --- |
+| I send a message | on | Enter in the composer, or the Send button |
+| I confirm or submit | on | Enter or a click on Allow / Submit / Confirm in a permission approval, a question, or a plan review |
+| I need to make a choice | on | an approval request, a question, or a plan review starts waiting for you |
+| A reply finishes | on | a run ends and the assistant stops, waiting for you (tool steps in between do not ring) |
+| A reply fails or is stopped | off | the run ends with an error or because you stopped it |
+
+**Enable the bell** is the master switch. Subagent runs never ring.
+
+Empty composers, ordinary text fields (rename, search, …), Shift+Enter newlines, and IME
+composition stay silent; clicking Reject / Cancel / Stop / Skip is never treated as a
+confirmation. A shared `*_primary` button style also counts, so a confirm control whose label
+this plugin does not recognize still rings. Enter on a focused button and the click it emits
+are treated as one gesture, and several moments within 300 ms produce a single ring.
 
 ## Settings page
 
@@ -36,6 +38,7 @@ Open **Plugins** in the sidebar and open **Hector bell** under **Installed plugi
 settings show on that page, below the description and above the component list:
 
 - **Enable the bell** — off keeps the plugin installed but silent.
+- **When to ring** — one checkbox for each moment above.
 - **Volume** — 0–100%, applied immediately.
 - **Sound** — pick any audio file in `sounds/`.
 - **Preview** — play it once at the current volume.
@@ -43,8 +46,8 @@ settings show on that page, below the description and above the component list:
   right away.
 
 > DSH 0.3 moved plugin configuration from the tabs under Settings → Plugins to the plugin's
-> own page. Version 0.3.0 of this plugin registers through `plugins.bundle.config`, so the
-> form lives on **Plugins → Installed plugins → Hector bell**.
+> own page. Since version 0.4.0 this plugin offers the per-moment switches on
+> **Plugins → Installed plugins → Hector bell**.
 
 Choices are stored in `%DSH_HOME%\hector-bell\config.json` (default `~/.dsh`), so reinstalling
 or upgrading the plugin keeps them. The `config` values in `cordis.patch.yml` remain the
@@ -57,16 +60,25 @@ config:
   enabled: true      # initial on/off
   volume: 0.85       # initial volume 0..1
   sound: hector-bell.wav
+  triggers:
+    send: true           # I send a message
+    confirm: true        # I confirm or submit
+    needsChoice: true    # I need to make a choice
+    replyDone: true      # A reply finishes
+    abnormalEnd: false   # A reply fails or is stopped
 ```
 
 `sound` names a file in this package's `sounds/` directory. Supported extensions are
-`.wav`, `.mp3`, `.ogg` and `.m4a`. A choice made in the settings page wins over these
-initial values.
+`.wav`, `.mp3`, `.ogg` and `.m4a`. A missing or malformed `triggers` entry falls back to the
+default shown above. A choice made in the settings page wins over these initial values.
 
 ## How it works
 
-* `client.js` registers one capture-phase `keydown` listener and plays an `Audio` element.
-  It never calls `preventDefault`, so the page keeps its own Enter behavior.
+* `client.js` recognizes send and confirm gestures with capture-phase `keydown` / `click`
+  listeners. **I need to make a choice** and **A reply finishes** come from DSH's Session
+  status table (`uiSession.sessionStatus`: `pendingInteraction` and `running`), not from page
+  text. Errors come from the `api-session/error` event; a stop comes from the Stop button or
+  DSH's double-Escape stop shortcut. The listeners never call `preventDefault`.
 * `index.js` registers one `/hector-bell` prefix route on the Web server. DSH 0.3 admits
   the route itself (default `required` policy) and passes the Peer to the handler, so the
   plugin never calls `connection.admit()` and has no public endpoint. There is no
@@ -77,14 +89,18 @@ initial values.
 
 * Works in the DSH desktop app and in a browser on the same host; another machine's speakers
   are not involved, because the sound plays in the GUI process.
+* Only main Sessions count; subagent runs never ring.
+* **A reply finishes** means the whole run has ended: it stays silent while tools are still
+  running and rings when the assistant really stops.
 * The bell is part of the page. A window that never loaded the plugin stays silent until it
   reloads.
-* Browsers can refuse audio before the page sees any user gesture; the first Enter itself
-  is that gesture, so a refusal only affects non-Enter playback, which this plugin does
-  not have.
+* Browsers can refuse audio that has no user gesture behind it. Send and confirm happen right
+  after you operated the page, so they normally work; automatic moments such as **A reply
+  finishes** and **I need to make a choice** depend on the browser's autoplay permission for
+  this page (normally one interaction with the page is enough).
 * One bell per page. Several open pages ring independently.
 
 ## Uninstall
 
-Disable or remove the plugin on the **Plugins** page; the key listener and the routes
-are removed with it.
+Disable or remove the plugin on the **Plugins** page; the listeners and routes are removed
+with it.
